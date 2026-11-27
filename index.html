@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcheiApoio - Apoio Social & Bem-Estar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js para o gráfico de evolução -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #F8FAFC;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .dark body {
+            background-color: #0F172A;
+            color: #F1F5F9;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #1E293B;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        /* Breathing animation */
+        @keyframes breath {
+            0%, 100% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.45); opacity: 0.95; }
+        }
+        .animate-breath {
+            animation: breath 8s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-700 dark:text-slate-200 antialiased flex flex-col min-h-screen justify-between selection:bg-teal-100 selection:text-teal-900 dark:selection:bg-teal-900 dark:selection:text-teal-100">
+
+    <!-- TELA DE LOGIN / AUTENTICAÇÃO -->
+    <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-100 dark:border-slate-700 shadow-xl space-y-6 text-center">
+            
+            <!-- Logo e Introdução -->
+            <div class="space-y-2">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-teal-400 to-emerald-500 text-white flex items-center justify-center mx-auto shadow-md">
+                    <i data-lucide="heart-handshake" class="w-9 h-9"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-800 dark:text-slate-100">Bem-vindo ao Sereno</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">
+                    Seu espaço seguro e anônimo para acolhimento emocional, autocuidado e conexão sem julgamentos.
+                </p>
+            </div>
+
+            <!-- Abas de Entrada -->
+            <div class="flex bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl text-xs font-semibold">
+                <button onclick="switchAuthMode('anonymous')" id="auth-tab-anon" class="flex-1 py-2 rounded-lg bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 shadow-xs transition">
+                    Acesso Anônimo
+                </button>
+                <button onclick="switchAuthMode('account')" id="auth-tab-account" class="flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition">
+                    Entrar / Cadastrar
+                </button>
+            </div>
+
+            <!-- Formulário 1: Entrar sem cadastro (Modo Rápido/Anônimo) -->
+            <div id="auth-anon-form" class="space-y-4">
+                <div class="bg-teal-50/70 dark:bg-teal-950/40 border border-teal-100 dark:border-teal-900/50 rounded-2xl p-4 text-left text-xs space-y-1.5 text-teal-900 dark:text-teal-200">
+                    <div class="flex items-center gap-1.5 font-bold text-teal-700 dark:text-teal-300">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        Privacidade Garantida
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-300 text-[11px] leading-normal">
+                        Você entrará com um apelido gerado automaticamente. Nenhum e-mail, telefone ou dado pessoal é necessário.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-left text-xs text-slate-500 dark:text-slate-400 mb-1 font-medium">Seu Apelido na Comunidade</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="anon-nickname" readonly class="w-full text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-semibold text-slate-700 dark:text-slate-200 focus:outline-none">
+                        <button onclick="generateNewNickname()" title="Gerar outro nome" class="p-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-xl text-slate-600 dark:text-slate-300 transition">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="loginAsAnonymous()" class="w-full py-3 bg-teal-500 hover:bg-teal-600 text-white font-bold text-xs rounded-xl shadow-md transition active:scale-95 flex items-center justify-center gap-2">
+                    <span>Entrar no Sereno</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Formulário 2: Login / Conta com PIN -->
+            <div id="auth-account-form" class="space-y-3 text-left hidden">
+                <div>
+                    <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1 font-medium">Codinome / Apelido</label>
+                    <input type="text" id="acc-username" placeholder="Ex: Viajante_Tranquilo" class="w-full text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 focus:outline-none focus:border-teal-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1 font-medium">PIN de Acesso (4 dígitos)</label>
+                    <input type="password" id="acc-pin" maxlength="4" placeholder="••••" class="w-full text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 focus:outline-none focus:border-teal-500 tracking-widest text-center font-bold text-base">
+                </div>
+
+                <button onclick="loginWithAccount()" class="w-full py-3 bg-teal-500 hover:bg-teal-600 text-white font-bold text-xs rounded-xl shadow-md transition active:scale-95 flex items-center justify-center gap-2 mt-2">
+                    <span>Acessar Meu Espaço</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Rodapé da Tela de Login -->
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-700">
+                <button onclick="toggleSOSModal(true)" class="text-xs text-rose-600 dark:text-rose-400 font-semibold flex items-center justify-center gap-1.5 mx-auto hover:underline">
+                    <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                    Precisa de ajuda urgente? Ligue 188 (CVV)
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 px-4 py-3 shadow-xs transition-colors">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div id="header-avatar" class="w-9 h-9 rounded-full bg-teal-500 text-white flex items-center justify-center font-bold shadow-sm overflow-hidden text-base">
+                    🌱
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-800 dark:text-slate-100 text-base leading-tight">Sereno</h1>
+                    <p class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Seu espaço seguro de apoio</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Botão de Toggle Dark Mode Header -->
+                <button onclick="toggleDarkMode()" title="Alternar Modo Escuro" class="p-2 rounded-full text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-800 transition">
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+
+                <!-- Botão SOS Flutuante no Header -->
+                <button onclick="toggleSOSModal(true)" class="flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 px-3 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 shadow-xs">
+                    <span class="relative flex h-2 w-2">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                    </span>
+                    SOS Ajuda
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- App Main Container -->
+    <main class="flex-1 max-w-md w-full mx-auto p-4 pb-24">
+
+        <!-- TAB 1: HOJE / HOME -->
+        <section id="tab-home" class="space-y-5">
+            <!-- Boas-Vindas & Diário de Humor -->
+            <div class="bg-gradient-to-br from-teal-500 to-emerald-600 dark:from-teal-600 dark:to-emerald-800 rounded-3xl p-5 text-white shadow-md">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <span class="text-teal-100 text-xs font-medium uppercase tracking-wider">Check-in Diário</span>
+                        <h2 class="text-xl font-bold mt-0.5">Como você está hoje?</h2>
+                    </div>
+                    <span id="current-date" class="text-xs bg-white/20 px-2.5 py-1 rounded-full backdrop-blur-xs text-white font-medium">--/--</span>
+                </div>
+
+                <!-- Botões de Humor -->
+                <div class="grid grid-cols-5 gap-2 mt-4 text-center">
+                    <button onclick="selectMood(1)" class="mood-btn p-2 rounded-2xl bg-white/10 hover:bg-white/20 transition flex flex-col items-center gap-1" data-mood="1">
+                        <span class="text-2xl">😢</span>
+                        <span class="text-[10px] text-teal-50 font-medium">Triste</span>
+                    </button>
+                    <button onclick="selectMood(2)" class="mood-btn p-2 rounded-2xl bg-white/10 hover:bg-white/20 transition flex flex-col items-center gap-1" data-mood="2">
+                        <span class="text-2xl">😰</span>
+                        <span class="text-[10px] text-teal-50 font-medium">Ansioso</span>
+                    </button>
+                    <button onclick="selectMood(3)" class="mood-btn p-2 rounded-2xl bg-white/10 hover:bg-white/20 transition flex flex-col items-center gap-1" data-mood="3">
+                        <span class="text-2xl">😐</span>
+                        <span class="text-[10px] text-teal-50 font-medium">Neutro</span>
+                    </button>
+                    <button onclick="selectMood(4)" class="mood-btn p-2 rounded-2xl bg-white/10 hover:bg-white/20 transition flex flex-col items-center gap-1" data-mood="4">
+                        <span class="text-2xl">🙂</span>
+                        <span class="text-[10px] text-teal-50 font-medium">Bem</span>
+                    </button>
+                    <button onclick="selectMood(5)" class="mood-btn p-2 rounded-2xl bg-white/10 hover:bg-white/20 transition flex flex-col items-center gap-1" data-mood="5">
+                        <span class="text-2xl">✨</span>
+                        <span class="text-[10px] text-teal-50 font-medium">Grato</span>
+                    </button>
+                </div>
+                
+                <div id="mood-feedback" class="hidden mt-3 text-xs bg-white/15 p-2.5 rounded-xl text-teal-50 text-center animate-fade-in">
+                    Obrigado por registrar seu sentimento. Você não está sozinho. 💚
+                </div>
+            </div>
+
+            <!-- Card de Metas / Hábitos Leves -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700/60 shadow-xs space-y-3 transition-colors">
+                <div class="flex justify-between items-center mb-1">
+                    <h3 class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                        Pequenas Conquistas Diárias
+                    </h3>
+                    <span id="habit-progress" class="text-xs font-semibold text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded-md">0/4</span>
+                </div>
+                <p class="text-xs text-slate-400 dark:text-slate-500">Sem pressão. Faça apenas o que conseguir hoje.</p>
+
+                <div class="space-y-2 pt-1" id="habits-list">
+                    <!-- Hábitos renderizados via JS -->
+                </div>
+            </div>
+
+            <!-- Banner Respiração Guiada Rápida -->
+            <div onclick="switchTab('tab-explore')" class="bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 rounded-3xl p-4 flex items-center justify-between cursor-pointer hover:bg-indigo-100/60 dark:hover:bg-indigo-900/60 transition group">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shadow-xs">
+                        <i data-lucide="wind" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-indigo-950 dark:text-indigo-200 text-sm">Pausa para Respiração</h4>
+                        <p class="text-xs text-indigo-600/80 dark:text-indigo-400">1 minuto para desacelerar seus pensamentos</p>
+                    </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-indigo-400 group-hover:translate-x-1 transition"></i>
+            </div>
+        </section>
+
+        <!-- TAB 2: COMUNIDADE / FEED -->
+        <section id="tab-feed" class="space-y-4 hidden">
+            <!-- Header da Comunidade -->
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">Comunidade Acolhedora</h2>
+                    <p class="text-xs text-slate-400 dark:text-slate-500">Compartilhe e receba apoio de forma anônima</p>
+                </div>
+                <button onclick="openPostModal()" class="bg-teal-500 hover:bg-teal-600 text-white font-medium text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition shadow-xs active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Desabafar
+                </button>
+            </div>
+
+            <!-- Filtros de Postagens -->
+            <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-none text-xs">
+                <button onclick="filterPosts('todos')" class="filter-btn active bg-teal-500 text-white font-medium px-3 py-1.5 rounded-full transition shrink-0">Todos</button>
+                <button onclick="filterPosts('desabafo')" class="filter-btn bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium px-3 py-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0">💬 Desabafos</button>
+                <button onclick="filterPosts('vitoria')" class="filter-btn bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium px-3 py-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0">🎉 Pequenas Vitórias</button>
+                <button onclick="filterPosts('conselho')" class="filter-btn bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium px-3 py-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0">🌱 Mensagens de Apoio</button>
+            </div>
+
+            <!-- Feed de Publicações -->
+            <div id="posts-container" class="space-y-3">
+                <!-- Posts serão inseridos dinamicamente aqui -->
+            </div>
+        </section>
+
+        <!-- TAB 3: EXERCÍCIOS & RECURSOS -->
+        <section id="tab-explore" class="space-y-5 hidden">
+            <div>
+                <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">Recursos de Bem-Estar</h2>
+                <p class="text-xs text-slate-400 dark:text-slate-500">Ferramentas simples para momentos de ansiedade ou reflexão</p>
+            </div>
+
+            <!-- Exercício de Respiração Interativo -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700/60 shadow-xs text-center space-y-4 transition-colors">
+                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm">Respiração Guiada (4-7-8)</h3>
+                
+                <div class="relative py-8 flex items-center justify-center">
+                    <div id="breath-circle" class="w-28 h-28 rounded-full bg-teal-100 dark:bg-teal-950/60 border-4 border-teal-400 flex items-center justify-center transition-all duration-1000">
+                        <span id="breath-text" class="text-xs font-semibold text-teal-800 dark:text-teal-200">Pronto?</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-3">
+                    <button id="breath-btn" onclick="toggleBreathing()" class="bg-teal-500 hover:bg-teal-600 text-white font-medium text-xs px-5 py-2.5 rounded-xl transition shadow-xs">
+                        Iniciar Exercício
+                    </button>
+                </div>
+            </div>
+
+            <!-- Diário de Gratidão -->
+            <div class="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/40 rounded-3xl p-5 space-y-3 transition-colors">
+                <div class="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+                    <i data-lucide="sun" class="w-5 h-5 text-amber-500"></i>
+                    <h3 class="font-bold text-sm">Diário de Gratidão</h3>
+                </div>
+                <p class="text-xs text-amber-900/80 dark:text-amber-200/80">Escreva 1 coisa boa (mesmo que pequena) que aconteceu com você hoje:</p>
+                <div class="flex gap-2">
+                    <input type="text" id="gratitude-input" placeholder="Ex: Tomei um café gostoso..." class="flex-1 text-xs px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-800 dark:bg-slate-900 dark:text-slate-200 focus:outline-none focus:border-amber-400">
+                    <button onclick="addGratitude()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs px-3 py-2 rounded-xl font-medium transition">Salvar</button>
+                </div>
+                <ul id="gratitude-list" class="space-y-1.5 pt-1 text-xs text-amber-900 dark:text-amber-200">
+                    <!-- Itens da gratidão -->
+                </ul>
+            </div>
+        </section>
+
+        <!-- TAB 4: PERFIL & HISTÓRICO -->
+        <section id="tab-profile" class="space-y-5 hidden">
+            <!-- Card Perfil Anônimo -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700/60 shadow-xs flex items-center gap-4 transition-colors">
+                <div class="relative group cursor-pointer" onclick="openAvatarModal()" title="Alterar Foto de Perfil">
+                    <div id="profile-avatar-display" class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-400 to-indigo-500 flex items-center justify-center text-white text-2xl font-bold shadow-xs overflow-hidden">
+                        🌱
+                    </div>
+                    <div class="absolute inset-0 bg-slate-900/40 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition text-white">
+                        <i data-lucide="camera" class="w-5 h-5"></i>
+                    </div>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2">
+                        <h2 id="profile-name" class="font-bold text-slate-800 dark:text-slate-100 text-base">Viajante_Sereno#482</h2>
+                        <button onclick="openAvatarModal()" title="Editar Foto" class="text-teal-600 dark:text-teal-400 hover:text-teal-700"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                    <p class="text-xs text-slate-400 dark:text-slate-500">Perfil Totalmente Anônimo</p>
+                    <span class="inline-block mt-1 text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-medium">Membro da Comunidade</span>
+                </div>
+                <button onclick="logout()" title="Sair do App" class="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Gráfico de Humor -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700/60 shadow-xs space-y-3 transition-colors">
+                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm flex items-center gap-2">
+                    <i data-lucide="trending-up" class="w-4 h-4 text-teal-500"></i>
+                    Sua Jornada Emocional (Últimos 7 dias)
+                </h3>
+                <div class="h-44 w-full">
+                    <canvas id="moodChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Configurações de Privacidade e Preferências -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700/60 shadow-xs space-y-3 text-xs transition-colors">
+                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm mb-2">Aparência & Privacidade</h3>
+                <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-700/60">
+                    <span class="text-slate-700 dark:text-slate-300">Modo Escuro (Dark Mode)</span>
+                    <button onclick="toggleDarkMode()" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition flex items-center gap-1.5">
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                        <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-indigo-500"></i>
+                        <span id="dark-mode-status-text" class="text-[11px] font-semibold">Claro</span>
+                    </button>
+                </div>
+                <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-700/60">
+                    <span class="text-slate-700 dark:text-slate-300">Modo Anônimo Ativo</span>
+                    <i data-lucide="check-circle" class="w-4 h-4 text-teal-500"></i>
+                </div>
+                <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-700/60">
+                    <span class="text-slate-700 dark:text-slate-300">Criptografia de Dados de Diário</span>
+                    <i data-lucide="shield-check" class="w-4 h-4 text-teal-500"></i>
+                </div>
+                <div class="flex justify-between items-center py-2">
+                    <span class="text-slate-700 dark:text-slate-300">Contato de Emergência SOS</span>
+                    <span class="text-teal-600 dark:text-teal-400 font-semibold cursor-pointer" onclick="toggleSOSModal(true)">Configurar</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-100 dark:border-slate-800 py-2.5 px-4 shadow-lg transition-colors">
+        <div class="max-w-md mx-auto flex justify-around items-center">
+            <button onclick="switchTab('tab-home')" id="nav-tab-home" class="nav-btn active flex flex-col items-center gap-1 text-teal-600 dark:text-teal-400 transition">
+                <i data-lucide="home" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium">Hoje</span>
+            </button>
+            <button onclick="switchTab('tab-feed')" id="nav-tab-feed" class="nav-btn flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition">
+                <i data-lucide="message-square" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium">Comunidade</span>
+            </button>
+            <button onclick="switchTab('tab-explore')" id="nav-tab-explore" class="nav-btn flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition">
+                <i data-lucide="compass" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium">Recursos</span>
+            </button>
+            <button onclick="switchTab('tab-profile')" id="nav-tab-profile" class="nav-btn flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition">
+                <i data-lucide="user" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium">Meu Espaço</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MODAL: Novo Post Anônimo -->
+    <div id="modal-post" class="fixed inset-0 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-xl border border-slate-100 dark:border-slate-700">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm">Criar Publicação Anônima</h3>
+                <button onclick="closePostModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <div>
+                <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1 font-medium">Categoria</label>
+                <select id="post-category" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 focus:outline-none focus:border-teal-500">
+                    <option value="desabafo">💬 Desabafo</option>
+                    <option value="vitoria">🎉 Pequena Vitória</option>
+                    <option value="conselho">🌱 Mensagem de Apoio</option>
+                </select>
+            </div>
+
+    <!-- MODAL: Alterar Foto de Perfil / Avatar -->
+    <div id="modal-avatar" class="fixed inset-0 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-xl border border-slate-100 dark:border-slate-700">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm">Escolha sua Foto de Perfil</h3>
+                <button onclick="closeAvatarModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <!-- Preview Atual -->
+            <div class="flex flex-col items-center justify-center py-2 space-y-2">
+                <div id="avatar-preview" class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-teal-400 to-indigo-500 flex items-center justify-center text-white text-4xl shadow-md overflow-hidden">
+                    🌱
+                </div>
+                <span class="text-[11px] text-slate-400 dark:text-slate-500">Pré-visualização</span>
+            </div>
+
+            <!-- Opção 1: Selecionar Avatar Pré-definido -->
+            <div>
+                <label class="block text-xs text-slate-500 dark:text-slate-400 mb-2 font-medium">Avatares Acolhedores</label>
+                <div class="grid grid-cols-4 gap-2 text-center" id="avatar-preset-grid">
+                    <button onclick="selectPresetAvatar('🌱')" class="avatar-preset-btn p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-teal-50 dark:hover:bg-slate-700 text-2xl transition">🌱</button>
+                    <button onclick="selectPresetAvatar('🧘')" class="avatar-preset-btn p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-teal-50 dark:hover:bg-slate-700 text-2xl transition">🧘</button>
+                    <button onclick="selectPresetAvatar('🌸')" class="avatar-preset-btn p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-teal-50 dark:hover:bg-slate-700 text-2xl transition">🌸</button>
+                    <button onclick="selectPresetAvatar('🐱')" class="avatar-preset-btn p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-teal-50 dark:hover:bg-slate-700 text-2xl transition">🐱</button>
+                    <button onclick="selectPresetAvatar('☀️')" class="avatar-preset-btn p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-teal-50 dark:hover:bg-slate-700 text-2xl transition">☀️</button>
+                    <button onclick="selectPresetAvatar('🕊️')" class="avatar-preset-btn p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-teal-50 dark:hover:bg-slate-700 text-2xl transition">🕊️</button>
+                    <button onclick="selectPresetAvatar('🌊')" class="avatar-preset-btn p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-teal-50 dark:hover:bg-slate-700 text-2xl transition">🌊</button>
+                    <button onclick="selectPresetAvatar('🍃')" class="avatar-preset-btn p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-teal-50 dark:hover:bg-slate-700 text-2xl transition">🍃</button>
+                </div>
+            </div>
+
+            <!-- Opção 2: Carregar Imagem Pessoal -->
+            <div class="pt-2">
+                <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1.5 font-medium">Ou envie uma foto do seu dispositivo</label>
+                <input type="file" id="custom-avatar-input" accept="image/*" onchange="handleCustomAvatarUpload(event)" class="block w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 dark:file:bg-teal-950 file:text-teal-700 dark:file:text-teal-300 hover:file:bg-teal-100 cursor-pointer">
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-700">
+                <button onclick="closeAvatarModal()" class="text-xs px-4 py-2 text-slate-500 dark:text-slate-400 font-medium">Cancelar</button>
+                <button onclick="saveAvatarChoice()" class="text-xs px-4 py-2 bg-teal-500 hover:bg-teal-600 text-white font-medium rounded-xl transition shadow-xs">Salvar Foto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SOS / Ajuda Urgente -->
+    <div id="modal-sos" class="fixed inset-0 bg-rose-950/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-6 space-y-5 shadow-2xl border border-rose-100 dark:border-rose-900/50 text-center">
+            <div class="w-14 h-14 bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 rounded-full flex items-center justify-center mx-auto">
+                <i data-lucide="phone-call" class="w-7 h-7"></i>
+            </div>
+            
+            <div>
+                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-lg">Você não está sozinho</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Se você estiver passando por um momento muito difícil ou de crise, peça apoio agora.</p>
+            </div>
+
+            <div class="space-y-2.5">
+                <!-- Botão CVV -->
+                <a href="tel:188" class="flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm py-3 px-4 rounded-xl transition shadow-sm w-full">
+                    <i data-lucide="phone" class="w-4 h-4"></i>
+                    Ligar para o CVV (188)
+                </a>
+                <p class="text-[10px] text-slate-400 dark:text-slate-500">Ligação 100% gratuita, sigilosa e disponível 24h por dia.</p>
+            </div>
+
+            <div class="border-t border-slate-100 dark:border-slate-700 pt-3">
+                <button onclick="toggleSOSModal(false)" class="text-xs font-semibold text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300">
+                    Voltar para o aplicativo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- ESTADO DO APLICATIVO (In-Memory State) ---
+        const state = {
+            currentUser: null,
+            userAvatar: '🌱', // Pode ser emoji ou URL base64 da foto
+            isCustomAvatar: false,
+            activeTab: 'tab-home',
+            darkMode: false,
+            habits: [
+                { id: 1, title: 'Beber 1 copo de água', done: false },
+                { id: 2, title: 'Tomar 5 minutos de sol', done: false },
+                { id: 3, title: 'Respirar fundo 3 vezes', done: false },
+                { id: 4, title: 'Esticar o corpo / Alongar', done: false }
+            ],
+            posts: [
+                {
+                    id: 1,
+                    author: 'Alma_Tranquila',
+                    avatar: '🕊️',
+                    isCustomAvatar: false,
+                    time: 'Há 15 min',
+                    category: 'desabafo',
+                    text: 'Hoje foi um dia difícil para levantar da cama, mas consegui lavar a louça. Para mim já foi uma grande vitória.',
+                    supports: 12
+                },
+                {
+                    id: 2,
+                    author: 'Sol_Da_Manha',
+                    avatar: '☀️',
+                    isCustomAvatar: false,
+                    time: 'Há 1 hora',
+                    category: 'vitoria',
+                    text: 'Fiz uma caminhada de 10 minutos na praça perto de casa depois de semanas sem sair. O ar fresco ajudou muito.',
+                    supports: 24
+                },
+                {
+                    id: 3,
+                    author: 'Guardião_Acolhedor',
+                    avatar: '🧘',
+                    isCustomAvatar: false,
+                    time: 'Há 3 horas',
+                    category: 'conselho',
+                    text: 'Lembrete para quem estiver lendo isso: respeite o seu tempo. Não se compare com o ritmo dos outros.',
+                    supports: 38
+                }
+            ],
+            gratitudes: [],
+            breathingActive: false,
+            breathingInterval: null,
+            moodHistory: [2, 3, 2, 4, 3, 4, 5] // Histórico simulado dos 7 dias
+        };
+
+        // Temp state para seleção no modal de avatar
+        let tempSelectedAvatar = '🌱';
+        let tempIsCustomAvatar = false;
+
+        // --- GERENCIAMENTO DE FOTO DE PERFIL / AVATAR ---
+        function openAvatarModal() {
+            tempSelectedAvatar = state.userAvatar;
+            tempIsCustomAvatar = state.isCustomAvatar;
+            updateAvatarPreviewDisplay(tempSelectedAvatar, tempIsCustomAvatar);
+            document.getElementById('modal-avatar').classList.remove('hidden');
+        }
+
+        function closeAvatarModal() {
+            document.getElementById('modal-avatar').classList.add('hidden');
+        }
+
+        function selectPresetAvatar(emoji) {
+            tempSelectedAvatar = emoji;
+            tempIsCustomAvatar = false;
+            updateAvatarPreviewDisplay(emoji, false);
+        }
+
+        function handleCustomAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                tempSelectedAvatar = e.target.result;
+                tempIsCustomAvatar = true;
+                updateAvatarPreviewDisplay(tempSelectedAvatar, true);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateAvatarPreviewDisplay(avatar, isCustom) {
+            const previewContainer = document.getElementById('avatar-preview');
+            if (isCustom) {
+                previewContainer.innerHTML = `<img src="${avatar}" class="w-full h-full object-cover rounded-2xl" alt="Foto de perfil">`;
+            } else {
+                previewContainer.innerHTML = avatar;
+            }
+        }
+
+        function renderAvatarElement(elementId, avatar, isCustom) {
+            const container = document.getElementById(elementId);
+            if (!container) return;
+            if (isCustom) {
+                container.innerHTML = `<img src="${avatar}" class="w-full h-full object-cover" alt="Foto de perfil">`;
+            } else {
+                container.innerHTML = avatar;
+            }
+        }
+
+        function saveAvatarChoice() {
+            state.userAvatar = tempSelectedAvatar;
+            state.isCustomAvatar = tempIsCustomAvatar;
+
+            // Atualiza na UI
+            renderAvatarElement('header-avatar', state.userAvatar, state.isCustomAvatar);
+            renderAvatarElement('profile-avatar-display', state.userAvatar, state.isCustomAvatar);
+
+            closeAvatarModal();
+            renderPosts();
+        }
+
+        // --- SISTEMA DE TEMA (DARK MODE) ---
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            const html = document.documentElement;
+            const statusText = document.getElementById('dark-mode-status-text');
+
+            if (state.darkMode) {
+                html.classList.add('dark');
+                if (statusText) statusText.innerText = 'Escuro';
+            } else {
+                html.classList.remove('dark');
+                if (statusText) statusText.innerText = 'Claro';
+            }
+
+            updateChart();
+        }
+
+        // --- SISTEMA DE AUTENTICAÇÃO E LOGIN ---
+        const adjectives = ['Sereno', 'Tranquilo', 'Esperançoso', 'Resiliente', 'Acolhedor', 'Gentil', 'Luminoso', 'Calmo'];
+        const nouns = ['Viajante', 'Girassol', 'Brisa', 'Horizonte', 'Estrela', 'Refúgio', 'Caminho', 'Sorriso'];
+
+        function generateRandomNickname() {
+            const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+            const noun = nouns[Math.floor(Math.random() * nouns.length)];
+            const num = Math.floor(100 + Math.random() * 900);
+            return `${noun}_${adj}#${num}`;
+        }
+
+        function generateNewNickname() {
+            document.getElementById('anon-nickname').value = generateRandomNickname();
+        }
+
+        function switchAuthMode(mode) {
+            const anonTab = document.getElementById('auth-tab-anon');
+            const accTab = document.getElementById('auth-tab-account');
+            const anonForm = document.getElementById('auth-anon-form');
+            const accForm = document.getElementById('auth-account-form');
+
+            if (mode === 'anonymous') {
+                anonTab.className = 'flex-1 py-2 rounded-lg bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 shadow-xs transition';
+                accTab.className = 'flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition';
+                anonForm.classList.remove('hidden');
+                accForm.classList.add('hidden');
+            } else {
+                accTab.className = 'flex-1 py-2 rounded-lg bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 shadow-xs transition';
+                anonTab.className = 'flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition';
+                accForm.classList.remove('hidden');
+                anonForm.classList.add('hidden');
+            }
+        }
+
+        function loginAsAnonymous() {
+            const name = document.getElementById('anon-nickname').value || generateRandomNickname();
+            completeLogin(name);
+        }
+
+        function loginWithAccount() {
+            const username = document.getElementById('acc-username').value.trim();
+            const pin = document.getElementById('acc-pin').value.trim();
+
+            if (!username) {
+                alert('Por favor, informe seu codinome.');
+                return;
+            }
+            if (pin.length < 4) {
+                alert('Por favor, digite um PIN de 4 dígitos.');
+                return;
+            }
+
+            completeLogin(username);
+        }
+
+        function completeLogin(nickname) {
+            state.currentUser = nickname;
+            document.getElementById('profile-name').innerText = nickname;
+            renderAvatarElement('header-avatar', state.userAvatar, state.isCustomAvatar);
+            renderAvatarElement('profile-avatar-display', state.userAvatar, state.isCustomAvatar);
+            document.getElementById('auth-screen').classList.add('hidden');
+        }
+
+        function logout() {
+            state.currentUser = null;
+            document.getElementById('auth-screen').classList.remove('hidden');
+            generateNewNickname();
+        }
+
+        // --- INICIALIZAÇÃO ---
+        window.onload = function() {
+            lucide.createIcons();
+            generateNewNickname();
+            initDate();
+            renderHabits();
+            renderPosts();
+            initChart();
+        };
+
+        function initDate() {
+            const now = new Date();
+            const options = { day: '2-digit', month: '2-digit' };
+            document.getElementById('current-date').innerText = now.toLocaleDateString('pt-BR', options);
+        }
+
+        // --- NAVEGAÇÃO DE TABS ---
+        function switchTab(tabId) {
+            // Ocultar todas as abas
+            ['tab-home', 'tab-feed', 'tab-explore', 'tab-profile'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            // Remover classe ativa dos botões
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-teal-600', 'dark:text-teal-400');
+                btn.classList.add('text-slate-400', 'dark:text-slate-500');
+            });
+
+            // Mostrar aba selecionada
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            // Destacar botão da navegação
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.add('text-teal-600', 'dark:text-teal-400');
+                activeBtn.classList.remove('text-slate-400', 'dark:text-slate-500');
+            }
+
+            state.activeTab = tabId;
+        }
+
+        // --- DIÁRIO DE HUMOR ---
+        function selectMood(level) {
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.classList.remove('ring-2', 'ring-white', 'bg-white/30');
+            });
+            const selectedBtn = document.querySelector(`.mood-btn[data-mood="${level}"]`);
+            if (selectedBtn) {
+                selectedBtn.classList.add('ring-2', 'ring-white', 'bg-white/30');
+            }
+
+            const feedback = document.getElementById('mood-feedback');
+            feedback.classList.remove('hidden');
+
+            // Atualiza histórico do gráfico
+            state.moodHistory.shift();
+            state.moodHistory.push(level);
+            updateChart();
+        }
+
+        // --- HÁBITOS DIÁRIOS ---
+        function renderHabits() {
+            const list = document.getElementById('habits-list');
+            list.innerHTML = '';
+
+            let doneCount = 0;
+            state.habits.forEach(habit => {
+                if (habit.done) doneCount++;
+
+                const item = document.createElement('div');
+                item.className = `flex items-center justify-between p-2.5 rounded-xl border ${habit.done ? 'bg-teal-50/60 dark:bg-teal-950/40 border-teal-200 dark:border-teal-900/50' : 'bg-slate-50 dark:bg-slate-900/50 border-slate-100 dark:border-slate-700/60'} transition cursor-pointer`;
+                item.onclick = () => toggleHabit(habit.id);
+
+                item.innerHTML = `
+                    <span class="text-xs ${habit.done ? 'line-through text-slate-400 dark:text-slate-500 font-medium' : 'text-slate-700 dark:text-slate-300 font-medium'}">${habit.title}</span>
+                    <div class="w-5 h-5 rounded-md ${habit.done ? 'bg-teal-500 text-white' : 'border border-slate-300 dark:border-slate-600'} flex items-center justify-center">
+                        ${habit.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+
+            document.getElementById('habit-progress').innerText = `${doneCount}/${state.habits.length}`;
+            lucide.createIcons();
+        }
+
+        function toggleHabit(id) {
+            const habit = state.habits.find(h => h.id === id);
+            if (habit) {
+                habit.done = !habit.done;
+                renderHabits();
+            }
+        }
+
+        // --- POSTAGENS E COMUNIDADE ---
+        function renderPosts(filter = 'todos') {
+            const container = document.getElementById('posts-container');
+            container.innerHTML = '';
+
+            const filteredPosts = filter === 'todos' 
+                ? state.posts 
+                : state.posts.filter(p => p.category === filter);
+
+            if (filteredPosts.length === 0) {
+                container.innerHTML = `<p class="text-xs text-center text-slate-400 dark:text-slate-500 py-6">Nenhuma publicação nesta categoria ainda.</p>`;
+                return;
+            }
+
+            filteredPosts.forEach(post => {
+                const card = document.createElement('div');
+                card.className = 'bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-100 dark:border-slate-700/60 shadow-xs space-y-2 transition-colors';
+
+                let categoryBadge = '';
+                if (post.category === 'desabafo') categoryBadge = '<span class="text-[10px] bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 px-2 py-0.5 rounded-md font-medium">Desabafo</span>';
+                else if (post.category === 'vitoria') categoryBadge = '<span class="text-[10px] bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-md font-medium">Vitória</span>';
+                else categoryBadge = '<span class="text-[10px] bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 px-2 py-0.5 rounded-md font-medium">Apoio</span>';
+
+                const avatarHTML = post.isCustomAvatar 
+                    ? `<img src="${post.avatar}" class="w-6 h-6 rounded-full object-cover" alt="Avatar">`
+                    : `<span class="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-xs font-bold">${post.avatar || '🌱'}</span>`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            ${avatarHTML}
+                            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">${post.author}</span>
+                            <span class="text-[10px] text-slate-400 dark:text-slate-500">• ${post.time}</span>
+                        </div>
+                        ${categoryBadge}
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${post.text}</p>
+                    <div class="pt-2 flex justify-between items-center border-t border-slate-50 dark:border-slate-700/50 text-xs">
+                        <button onclick="supportPost(${post.id})" class="flex items-center gap-1.5 text-slate-400 dark:text-slate-500 hover:text-teal-600 dark:hover:text-teal-400 transition">
+                            <i data-lucide="heart" class="w-3.5 h-3.5 text-teal-500"></i>
+                            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Estou com você (${post.supports})</span>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function submitPost() {
+            const category = document.getElementById('post-category').value;
+            const content = document.getElementById('post-content').value.trim();
+
+            if (!content) return;
+
+            const newPost = {
+                id: Date.now(),
+                author: state.currentUser || 'Viajante_Sereno',
+                avatar: state.userAvatar,
+                isCustomAvatar: state.isCustomAvatar,
+                time: 'Agora mesmo',
+                category: category,
+                text: content,
+                supports: 1
+            };
+
+            state.posts.unshift(newPost);
+            document.getElementById('post-content').value = '';
+            closePostModal();
+            renderPosts();
+        }
+
+        function supportPost(id) {
+            const post = state.posts.find(p => p.id === id);
+            if (post) {
+                post.supports++;
+                renderPosts();
+            }
+        }
+
+        // --- EXERCÍCIO DE RESPIRAÇÃO GUIADA ---
+        function toggleBreathing() {
+            const btn = document.getElementById('breath-btn');
+            const circle = document.getElementById('breath-circle');
+            const text = document.getElementById('breath-text');
+
+            if (!state.breathingActive) {
+                state.breathingActive = true;
+                btn.innerText = 'Parar Exercício';
+                btn.classList.replace('bg-teal-500', 'bg-slate-600');
+                circle.classList.add('animate-breath');
+
+                let phase = 0; // 0: Inspire, 1: Segure, 2: Expire
+                const phases = [
+                    { t: 'Inspire...', d: 4000 },
+                    { t: 'Segure...', d: 4000 },
+                    { t: 'Expire...', d: 4000 }
+                ];
+
+                const runCycle = () => {
+                    text.innerText = phases[phase].t;
+                    phase = (phase + 1) % phases.length;
+                };
+
+                runCycle();
+                state.breathingInterval = setInterval(runCycle, 4000);
+            } else {
+                state.breathingActive = false;
+                btn.innerText = 'Iniciar Exercício';
+                btn.classList.replace('bg-slate-600', 'bg-teal-500');
+                circle.classList.remove('animate-breath');
+                text.innerText = 'Pronto?';
+                clearInterval(state.breathingInterval);
+            }
+        }
+
+        // --- DIÁRIO DE GRATIDÃO ---
+        function addGratitude() {
+            const input = document.getElementById('gratitude-input');
+            const val = input.value.trim();
+            if (!val) return;
+
+            state.gratitudes.push(val);
+            input.value = '';
+
+            const list = document.getElementById('gratitude-list');
+            const item = document.createElement('li');
+            item.className = 'flex items-center gap-1.5 font-medium';
+            item.innerHTML = `<span class="text-amber-500">•</span> ${val}`;
+            list.appendChild(item);
+        }
+
+        // --- MODAL SOS ---
+        function toggleSOSModal(show) {
+            const modal = document.getElementById('modal-sos');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        // --- GRÁFICO DE EVOLUÇÃO ---
+        let moodChartInstance = null;
+        function initChart() {
+            const ctx = document.getElementById('moodChart').getContext('2d');
+            const gridColor = state.darkMode ? '#334155' : '#F1F5F9';
+            const textColor = state.darkMode ? '#94A3B8' : '#64748B';
+
+            moodChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+                    datasets: [{
+                        label: 'Nível de Bem-Estar',
+                        data: state.moodHistory,
+                        borderColor: '#0D9488',
+                        backgroundColor: 'rgba(13, 148, 136, 0.1)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.35,
+                        pointBackgroundColor: '#0D9488',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            min: 1,
+                            max: 5,
+                            ticks: {
+                                stepSize: 1,
+                                color: textColor,
+                                callback: function(val) {
+                                    const labels = ['', '😢', '😰', '😐', '🙂', '✨'];
+                                    return labels[val] || '';
+                                }
+                            },
+                            grid: { color: gridColor }
+                        },
+                        x: {
+                            ticks: { color: textColor },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            if (moodChartInstance) {
+                const gridColor = state.darkMode ? '#334155' : '#F1F5F9';
+                const textColor = state.darkMode ? '#94A3B8' : '#64748B';
+                
+                moodChartInstance.options.scales.y.grid.color = gridColor;
+                moodChartInstance.options.scales.y.ticks.color = textColor;
+                moodChartInstance.options.scales.x.ticks.color = textColor;
+
+                moodChartInstance.data.datasets[0].data = state.moodHistory;
+                moodChartInstance.update();
+            }
+        }
+    </script>
+</body>
+</html>
